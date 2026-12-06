@@ -1,6 +1,8 @@
+# 주문 관리
+
 import csv
-from models import Order
 from datetime import datetime
+from models import Order
 
 
 class OrderManager:
@@ -8,10 +10,11 @@ class OrderManager:
         self.orders = []
         self.current_order_date = None
 
-    @staticmethod
-    def extract_date_str(order_time):
+    # 날짜만 추출
+    def extract_date_str(self, order_time):
         return str(order_time).strip().split(" ")[0]
 
+    # 주문 파일 읽기
     def read_order_file(self, filename):
         loaded = []
         try:
@@ -20,18 +23,18 @@ class OrderManager:
                 for row in reader:
                     try:
                         products = self.parse_order_products(row["products"])
-                        order = Order(
-                            int(row["order_id"]),
-                            row["order_time"],
-                            products,
-                            int(row["total_price"]),
+                        loaded.append(
+                            Order(
+                                int(row["order_id"]),
+                                row["order_time"],
+                                products,
+                                int(row["total_price"]),
+                            )
                         )
-                        loaded.append(order)
                     except (KeyError, ValueError):
                         print("주문 데이터 형식이 잘못됨")
                         continue
         except FileNotFoundError:
-            print()
             print(f"주문 데이터 파일을 찾을 수 없습니다: {filename}")
         return loaded
 
@@ -42,7 +45,7 @@ class OrderManager:
 
     # 주문 정보 파일 저장
     def save_orders(self, filename, orders_to_save, retries=3):
-        for i in range(retries):
+        for attempt in range(retries):
             try:
                 with open(filename, "w", encoding="utf-8-sig", newline="") as file:
                     writer = csv.writer(file)
@@ -50,10 +53,11 @@ class OrderManager:
                         ["order_id", "order_time", "products", "total_price"]
                     )
                     for order in orders_to_save:
-                        if type(order.products) == list:
-                            products_text = self.make_products_text(order.products)
-                        else:
-                            products_text = order.products
+                        products_text = (
+                            self.make_products_text(order.products)
+                            if isinstance(order.products, list)
+                            else order.products
+                        )
                         writer.writerow(
                             [
                                 order.order_id,
@@ -64,18 +68,12 @@ class OrderManager:
                         )
                 return True
             except OSError:
-                print(f"파일 저장 실패({i + 1}회)")
-                continue
+                print(f"파일 저장 실패({attempt + 1}회)")
         return False
 
     # 주문 생성
     def create_order(self, order_id, order_time, products, total_price):
-        order = Order(
-            order_id,
-            order_time,
-            products,
-            total_price,
-        )
+        order = Order(order_id, order_time, products, total_price)
         self.orders.append(order)
         return order
 
@@ -85,17 +83,16 @@ class OrderManager:
     ):
         if target_date is None:
             target_date = datetime.now().strftime("%Y-%m-%d")
-
         max_today_id = 0
-        for filename in [order_file, sales_file]:
-            orders = self.read_order_file(filename)
-            for order in orders:
-                if self.extract_date_str(order.order_time) == target_date:
-                    if order.order_id > max_today_id:
-                        max_today_id = order.order_id
-        next_id = max_today_id + 1
+        for filename in (order_file, sales_file):
+            for order in self.read_order_file(filename):
+                if (
+                    self.extract_date_str(order.order_time) == target_date
+                    and order.order_id > max_today_id
+                ):
+                    max_today_id = order.order_id
         self.current_order_date = target_date
-        return next_id
+        return max_today_id + 1
 
     # 주문 수량 제한
     def check_order_limit(self, order_items, quantity):
@@ -111,20 +108,6 @@ class OrderManager:
             return False
         return True
 
-    # 주문 내역 출력
-    def show_cart_items(self, order_items):
-        print("\n-장바구니 내역-")
-        if not order_items:
-            print("담긴 상품 없음")
-            return
-        for i, item in enumerate(order_items, 1):
-            product = item["product"]
-            quantity = item["quantity"]
-            options = item["options"]
-            print(f"{i}. {product.name}\n   수량: {quantity}")
-            print("   옵션:", ", ".join(options) if options else "없음")
-        print("====================")
-
     # 주문 완료 처리
     def complete_order(self, order_id, order_file, sales_file, target_date=None):
         orders = self.read_order_file(order_file)
@@ -136,9 +119,11 @@ class OrderManager:
             ):
                 target_order = order
                 break
+
         if target_order is None:
             print("해당 주문을 찾을 수 없음")
             return False
+
         target_order_date = self.extract_date_str(target_order.order_time)
         sales = self.read_order_file(sales_file)
         for sale in sales:
@@ -148,12 +133,15 @@ class OrderManager:
             ):
                 print("이미 완료된 주문")
                 return False
+
         remaining_orders = [order for order in orders if order is not target_order]
         sales.append(target_order)
+
         if not self.save_orders(sales_file, sales, retries=3):
             return False
         if not self.save_orders(order_file, remaining_orders, retries=3):
             return False
+
         self.orders = remaining_orders
         print(f"{order_id}번 주문 완료")
         return True
@@ -170,24 +158,21 @@ class OrderManager:
             name = parts[0]
             try:
                 quantity = int(parts[1])
-                price = int(parts[2]) if len(parts) >= 3 else None
+                price = int(parts[2]) if len(parts) >= 3 and parts[2] != "" else None
             except ValueError:
                 continue
+
             options = []
             if len(parts) >= 4 and parts[3]:
                 for option_text in parts[3].split("+"):
-                    opt_parts = option_text.split("=")
-                    if len(opt_parts) != 2:
+                    if "=" not in option_text:
                         continue
+                    opt_name, opt_price = option_text.split("=", 1)
                     try:
-                        options.append(
-                            {
-                                "name": opt_parts[0],
-                                "price": int(opt_parts[1]),
-                            }
-                        )
+                        options.append({"name": opt_name, "price": int(opt_price)})
                     except ValueError:
                         continue
+
             products.append(
                 {
                     "name": name,
@@ -216,11 +201,10 @@ class OrderManager:
                 ]
             else:
                 name = item["name"]
-                price = item["price"] if item["price"] is not None else 0
+                price = item["price"] if item.get("price") is not None else 0
                 quantity = item["quantity"]
                 option_texts = [
                     f"{opt['name']}={opt['price']}" for opt in item.get("options", [])
                 ]
-            options_text = "+".join(option_texts)
-            product_texts.append(f"{name}:{quantity}:{price}:{options_text}")
+            product_texts.append(f"{name}:{quantity}:{price}:{'+'.join(option_texts)}")
         return "|".join(product_texts)

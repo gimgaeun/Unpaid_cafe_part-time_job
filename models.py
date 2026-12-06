@@ -1,10 +1,14 @@
+# 상품 & 주문 자료 구조
+
+
 class Product:
-    def __init__(self, name, price, category, sold_out, options):
+    def __init__(self, name, price, category, sold_out, options, temp_type="BOTH"):
         self.name = name
         self.price = price
         self.category = category
         self.sold_out = sold_out
         self.options = options
+        self.temp_type = (temp_type or "BOTH").strip().upper()
 
 
 class Order:
