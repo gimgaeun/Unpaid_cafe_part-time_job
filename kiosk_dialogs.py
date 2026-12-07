@@ -686,10 +686,19 @@ def ask_cash_payment_dialog(parent, payment_manager, total_price):
 
 
 # 주문표/영수증 팝업
-def show_document_dialog(parent, title, content, dialog_w=420, dialog_h=520):
+def show_document_dialog(
+    parent, title, content, min_w=290, max_w=460, min_h=180, max_h=620
+):
+    lines = (content or "").splitlines()
+    line_count = max(1, len(lines))
+    max_line_len = max((len(line) for line in lines), default=20)
+
+    calc_w = max(min_w, min(max_w, max_line_len * 8 + 44))
+    calc_h = max(min_h, min(max_h, line_count * 19 + 115))
+
     dialog = tk.Toplevel(parent)
     dialog.title(title)
-    center_window(dialog, dialog_w, dialog_h)
+    center_window(dialog, calc_w, calc_h)
     dialog.configure(bg="#ffffff")
     dialog.transient(parent)
     dialog.grab_set()
@@ -697,25 +706,26 @@ def show_document_dialog(parent, title, content, dialog_w=420, dialog_h=520):
     tk.Label(
         dialog,
         text=title,
-        font=("맑은 고딕", 16, "bold"),
+        font=("맑은 고딕", 14, "bold"),
         bg="#ffffff",
         fg="#111827",
-    ).pack(pady=(16, 8))
+    ).pack(pady=(10, 6))
 
     text_frame = tk.Frame(
         dialog, bg="#f9fafb", highlightbackground="#d1d5db", highlightthickness=1
     )
-    text_frame.pack(fill=tk.BOTH, expand=True, padx=20, pady=(0, 12))
+    text_frame.pack(fill=tk.BOTH, expand=True, padx=12, pady=(0, 8))
 
     text_widget = tk.Text(
         text_frame,
-        font=("맑은 고딕", 11),
+        font=("Consolas", 10),
         bg="#f9fafb",
         fg="#111827",
         relief=tk.FLAT,
-        padx=12,
-        pady=12,
+        padx=8,
+        pady=8,
         wrap=tk.WORD,
+        height=line_count,
     )
     scrollbar = ttk.Scrollbar(text_frame, orient=tk.VERTICAL, command=text_widget.yview)
     text_widget.configure(yscrollcommand=scrollbar.set)
@@ -727,7 +737,7 @@ def show_document_dialog(parent, title, content, dialog_w=420, dialog_h=520):
     tk.Button(
         dialog,
         text="확인",
-        font=("맑은 고딕", 12, "bold"),
+        font=("맑은 고딕", 11, "bold"),
         bg="#2b7de9",
         fg="#ffffff",
         activebackground="#1d63c2",
@@ -736,6 +746,6 @@ def show_document_dialog(parent, title, content, dialog_w=420, dialog_h=520):
         height=2,
         cursor="hand2",
         command=dialog.destroy,
-    ).pack(fill=tk.X, padx=20, pady=(0, 16))
+    ).pack(fill=tk.X, padx=12, pady=(0, 10))
 
     parent.wait_window(dialog)

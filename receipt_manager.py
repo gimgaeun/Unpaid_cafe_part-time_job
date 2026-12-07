@@ -28,13 +28,15 @@ class ReceiptManager:
 
     # 주문표 내용 만들기
     def make_order_slip(self, order):
+        line_eq = "=" * 34
+        line_dash = "-" * 34
         lines = [
-            "================================",
+            line_eq,
             "             주문표",
-            "================================",
-            f"주문번호: {order.order_id}",
-            f"주문시간: {order.order_time}",
-            "--------------------------------",
+            line_eq,
+            f"주문번호 : {order.order_id}",
+            f"주문시간 : {order.order_time}",
+            line_dash,
         ]
         for item in order.products:
             temp_label, extra_options = self.option_manager.split_temp_and_options(
@@ -42,19 +44,21 @@ class ReceiptManager:
             )
             options_text = ", ".join(extra_options) if extra_options else "없음"
             lines.append(f"{item.product.name} x {item.quantity}")
-            lines.append(f"  온도: {temp_label}")
-            lines.append(f"  옵션: {options_text}")
-        lines.append("================================")
+            lines.append(f"  - 온도 : {temp_label}")
+            lines.append(f"  - 옵션 : {options_text}")
+        lines.append(line_eq)
         return "\n".join(lines)
 
     # 영수증 내용 만들기
     def make_receipt(self, order, payment_method=None, change=None):
+        line_eq = "=" * 34
+        line_dash = "-" * 34
         lines = [
-            "================================",
-            "          카페 영수증",
-            "================================",
-            f"주문번호: {order.order_id}",
-            f"주문시간: {order.order_time}",
+            line_eq,
+            "           카페 영수증",
+            line_eq,
+            f"주문번호 : {order.order_id}",
+            f"주문시간 : {order.order_time}",
             "--------------------------------",
         ]
         for item in order.products:
@@ -65,7 +69,7 @@ class ReceiptManager:
             )
 
             lines.append(f"{product.name} x {quantity}")
-            lines.append(f"  온도: {temp_label}")
+            lines.append(f"  - 온도 : {temp_label}")
 
             unit_price = product.price
             if extra_options:
@@ -73,28 +77,28 @@ class ReceiptManager:
                 for opt_name in extra_options:
                     opt_price = product.options.get(opt_name, 0)
                     unit_price += opt_price
-                    addon_parts.append(f"{opt_name} (+{opt_price}원)")
-                lines.append(f"  옵션: {', '.join(addon_parts)}")
+                    addon_parts.append(f"{opt_name} (+{opt_price:,}원)")
+                lines.append(f"  - 옵션 : {', '.join(addon_parts)}")
             else:
-                lines.append("  옵션: 없음")
+                lines.append("  - 옵션 : 없음")
 
-            lines.append(f"  금액: {unit_price * quantity}원")
+            lines.append(f"  - 금액 : {unit_price * quantity:,}원")
 
         lines.extend(
             [
-                "--------------------------------",
-                f"결제수단: {self.format_payment_method(payment_method)}",
+                line_dash,
+                f"결제수단 : {self.format_payment_method(payment_method)}",
             ]
         )
         if payment_method == "cash" and change is not None:
-            lines.append(f"거스름돈: {change}원")
+            lines.append(f"거스름돈 : {change:,}원")
         lines.extend(
             [
-                "--------------------------------",
-                f"총 결제 금액: {order.total_price}원",
-                "================================",
-                "    이용해 주셔서 감사합니다.     ",
-                "================================",
+                line_dash,
+                f"총 결제 금액 : {order.total_price:,}원",
+                line_eq,
+                "      이용해 주셔서 감사합니다.",
+                line_eq,
             ]
         )
         return "\n".join(lines)
