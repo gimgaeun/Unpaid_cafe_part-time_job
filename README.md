@@ -60,3 +60,36 @@ python kiosk_app.py
 
 # 포스기 실행
 python pos_app.py
+```
+---
+
+## 5. 실행 화면
+
+###키오스크
+**메인 화면**
+<img width="2480" height="1484" alt="image" src="https://github.com/user-attachments/assets/c94b36ca-e854-4f28-a212-d67b91b51296" />
+
+**결제 화면**
+<img width="2490" height="1482" alt="image" src="https://github.com/user-attachments/assets/d9235b52-3728-495b-a509-cbfd7c57895c" />
+
+**현금 결제**
+<img width="868" height="974" alt="image" src="https://github.com/user-attachments/assets/864225ce-f6e9-43d5-ad62-864fe964068b" />
+
+**주문표**
+<img width="630" height="780" alt="image" src="https://github.com/user-attachments/assets/f5dab310-8052-4a2a-b360-48120eb30591" />
+
+**영수증**
+<img width="636" height="1084" alt="image" src="https://github.com/user-attachments/assets/57339e7c-8094-4056-af74-b37018dcb3ce" />
+
+###키오스크
+**메인 화면**
+<img width="2558" height="1552" alt="image" src="https://github.com/user-attachments/assets/445b9f27-88fb-42f5-8019-60128df5488e" />
+
+**메뉴 관리**
+<img width="2544" height="1550" alt="image" src="https://github.com/user-attachments/assets/cd19830a-ba0c-4748-a104-c214e24fc4fe" />
+
+**매출 관리**
+<img width="2556" height="1556" alt="image" src="https://github.com/user-attachments/assets/cefff990-d8d3-4168-8f2b-cfe6ff31fab6" />
+
+**직접 결제**
+<img width="2546" height="1556" alt="image" src="https://github.com/user-attachments/assets/4aba517d-f286-4e0f-b63c-d3e99dd0ee89" />
