@@ -1,5 +1,6 @@
 # 주문표, 영수증 관리
 
+from collections import Counter
 import os
 from option_manager import OptionManager
 
@@ -28,11 +29,11 @@ class ReceiptManager:
 
     # 주문표 내용 만들기
     def make_order_slip(self, order):
-        line_eq = "=" * 34
-        line_dash = "-" * 34
+        line_eq = "=" * 29
+        line_dash = "-" * 29
         lines = [
             line_eq,
-            "             주문표",
+            "          주문표",
             line_eq,
             f"주문번호 : {order.order_id}",
             f"주문시간 : {order.order_time}",
@@ -42,24 +43,29 @@ class ReceiptManager:
             temp_label, extra_options = self.option_manager.split_temp_and_options(
                 item.options
             )
-            options_text = ", ".join(extra_options) if extra_options else "없음"
             lines.append(f"{item.product.name} x {item.quantity}")
             lines.append(f"  - 온도 : {temp_label}")
-            lines.append(f"  - 옵션 : {options_text}")
+            if extra_options:
+                counts = Counter(extra_options)
+                for opt_name, cnt in counts.items():
+                    cnt_txt = f" x{cnt}" if cnt > 1 else ""
+                    lines.append(f"  - 옵션 : {opt_name}{cnt_txt}")
+            else:
+                lines.append("  - 옵션 : 없음")
         lines.append(line_eq)
         return "\n".join(lines)
 
     # 영수증 내용 만들기
     def make_receipt(self, order, payment_method=None, change=None):
-        line_eq = "=" * 34
-        line_dash = "-" * 34
+        line_eq = "=" * 29
+        line_dash = "-" * 29
         lines = [
             line_eq,
-            "           카페 영수증",
+            "        카페 영수증",
             line_eq,
             f"주문번호 : {order.order_id}",
             f"주문시간 : {order.order_time}",
-            "--------------------------------",
+            line_dash,
         ]
         for item in order.products:
             product = item.product
@@ -73,12 +79,13 @@ class ReceiptManager:
 
             unit_price = product.price
             if extra_options:
-                addon_parts = []
-                for opt_name in extra_options:
+                counts = Counter(extra_options)
+                lines.append("  - 옵션 :")
+                for opt_name, cnt in counts.items():
                     opt_price = product.options.get(opt_name, 0)
-                    unit_price += opt_price
-                    addon_parts.append(f"{opt_name} (+{opt_price:,}원)")
-                lines.append(f"  - 옵션 : {', '.join(addon_parts)}")
+                    unit_price += opt_price * cnt
+                    cnt_txt = f" x{cnt}" if cnt > 1 else ""
+                    lines.append(f"    · {opt_name}{cnt_txt} (+{opt_price * cnt:,}원)")
             else:
                 lines.append("  - 옵션 : 없음")
 
@@ -97,7 +104,7 @@ class ReceiptManager:
                 line_dash,
                 f"총 결제 금액 : {order.total_price:,}원",
                 line_eq,
-                "      이용해 주셔서 감사합니다.",
+                "   이용해 주셔서 감사합니다.",
                 line_eq,
             ]
         )

@@ -687,13 +687,12 @@ def ask_cash_payment_dialog(parent, payment_manager, total_price):
 
 # 주문표/영수증 팝업
 def show_document_dialog(
-    parent, title, content, min_w=290, max_w=460, min_h=180, max_h=620
+    parent, title, content, min_w=300, max_w=370, min_h=180, max_h=620
 ):
     lines = (content or "").splitlines()
     line_count = max(1, len(lines))
-    max_line_len = max((len(line) for line in lines), default=20)
 
-    calc_w = max(min_w, min(max_w, max_line_len * 8 + 44))
+    calc_w = max(min_w, min(max_w, 29 * 8 + 90))
     calc_h = max(min_h, min(max_h, line_count * 19 + 115))
 
     dialog = tk.Toplevel(parent)
@@ -718,7 +717,7 @@ def show_document_dialog(
 
     text_widget = tk.Text(
         text_frame,
-        font=("Consolas", 10),
+        font=("Consolas", 9),
         bg="#f9fafb",
         fg="#111827",
         relief=tk.FLAT,
